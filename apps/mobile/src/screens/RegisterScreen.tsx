@@ -57,9 +57,12 @@ const MIN_PASSWORD_LENGTH = 8;
 const MIN_NAME_LENGTH = 2;
 
 export function RegisterScreen({ onRegisterSuccess, onGoToLogin }: Props) {
-  const [displayName, setDisplayName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -71,11 +74,28 @@ export function RegisterScreen({ onRegisterSuccess, onGoToLogin }: Props) {
   }
 
   async function handleSubmit() {
-    const name = displayName.trim();
+    const first = firstName.trim();
+    const last = lastName.trim();
+    const user = username.trim();
     const mail = email.trim();
 
-    if (name.length < MIN_NAME_LENGTH) {
+    if (first.length < MIN_NAME_LENGTH) {
       setError(`İsim en az ${MIN_NAME_LENGTH} karakter olmalı.`);
+      return;
+    }
+
+    if (last.length < MIN_NAME_LENGTH) {
+      setError(`Soyisim en az ${MIN_NAME_LENGTH} karakter olmalı.`);
+      return;
+    }
+
+    if (user.length < 3) {
+      setError('Kullanıcı adı en az 3 karakter olmalı.');
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_]+$/.test(user)) {
+      setError('Kullanıcı adı sadece harf, rakam ve alt çizgi içerebilir.');
       return;
     }
 
@@ -89,12 +109,24 @@ export function RegisterScreen({ onRegisterSuccess, onGoToLogin }: Props) {
       return;
     }
 
+    if (password !== confirmPassword) {
+      setError('Şifreler birbiriyle eşleşmiyor.');
+      return;
+    }
+
     setLoading(true);
 
     try {
       const res = await apiFetch<AuthResponse>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email: mail, password, displayName: name }),
+        body: JSON.stringify({
+          email: mail,
+          password,
+          confirmPassword,
+          firstName: first,
+          lastName: last,
+          username: user,
+        }),
       });
 
       await saveSession(res.accessToken, res.refreshToken);
@@ -133,12 +165,32 @@ export function RegisterScreen({ onRegisterSuccess, onGoToLogin }: Props) {
 
           <View style={styles.form}>
             <Field
-              placeholder="İsim veya takma ad"
-              value={displayName}
-              onChangeText={edit(setDisplayName)}
+              placeholder="İsim"
+              value={firstName}
+              onChangeText={edit(setFirstName)}
               autoCapitalize="words"
               autoComplete="name"
-              textContentType="name"
+              textContentType="givenName"
+              editable={!loading}
+            />
+
+            <Field
+              placeholder="Soyisim"
+              value={lastName}
+              onChangeText={edit(setLastName)}
+              autoCapitalize="words"
+              autoComplete="name-family"
+              textContentType="familyName"
+              editable={!loading}
+            />
+
+            <Field
+              placeholder="Kullanıcı adı"
+              value={username}
+              onChangeText={edit(setUsername)}
+              autoCapitalize="none"
+              autoComplete="username"
+              textContentType="username"
               editable={!loading}
             />
 
@@ -159,9 +211,17 @@ export function RegisterScreen({ onRegisterSuccess, onGoToLogin }: Props) {
               onChangeText={edit(setPassword)}
               isPassword
               autoCapitalize="none"
-              // ⚠️ `newPassword`: şifre yöneticisine "bu yeni bir şifre,
-              // kayıtlıyı doldurma, güçlü bir tane öner" diyor. `password`
-              // yazsaydık mevcut şifreyi doldurmaya çalışırdı.
+              autoComplete="new-password"
+              textContentType="newPassword"
+              editable={!loading}
+            />
+
+            <Field
+              placeholder="Şifre tekrarı"
+              value={confirmPassword}
+              onChangeText={edit(setConfirmPassword)}
+              isPassword
+              autoCapitalize="none"
               autoComplete="new-password"
               textContentType="newPassword"
               editable={!loading}
