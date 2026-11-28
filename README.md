@@ -4,18 +4,11 @@ Sanal yatırım ligi. Kayıt olan herkes 100.000 TL sanal bakiyeyle başlar, ger
 
 ## Ekran görüntüleri
 
-| Karşılama | Giriş | Akış | Piyasa |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/karsilama.png" width="200" alt="Karşılama ekranı"> | <img src="docs/screenshots/giris.png" width="200" alt="Giriş ekranı"> | <img src="docs/screenshots/akis.png" width="200" alt="Arkadaşların paylaşımları"> | <img src="docs/screenshots/piyasa.png" width="200" alt="Piyasa listesi"> |
-| Uygulamayı tanıtan ilk ekran | E-posta, Apple ve Google ile giriş | Arkadaşların kâr/zarar paylaşımları | Kripto, döviz, metal ve ABD hisseleri |
-| **Varlık detayı** | **Al / Sat** | **Haftalık lig** | **Cüzdan** |
-| <img src="docs/screenshots/varlik-detay.png" width="200" alt="Bitcoin fiyat grafiği"> | <img src="docs/screenshots/al-sat.png" width="200" alt="Alım emri"> | <img src="docs/screenshots/haftalik-lig.png" width="200" alt="Haftalık lig podyumu"> | <img src="docs/screenshots/cuzdan.png" width="200" alt="Cüzdan ve haftalık getiri"> |
-| Fiyat grafiği (1G–Tümü), 24 saat özeti | Tutar, komisyon ve karar notu | Yüzde getiriye göre sıralama | Bakiye, getiri grafiği, günlük bonus |
-| **Ya Alsaydın** | **Ya Alsaydın sonucu** | **KocAI** | **Profil** |
-| <img src="docs/screenshots/ya-alsaydin.png" width="200" alt="Ya Alsaydın listesi"> | <img src="docs/screenshots/ya-alsaydin-sonuc.png" width="200" alt="Enflasyona göre gerçek getiri"> | <img src="docs/screenshots/kocai.png" width="200" alt="KocAI asistanı"> | <img src="docs/screenshots/profil.png" width="200" alt="Profil"> |
-| Seçilen tarihte alınsaydı bugünkü kat | Enflasyona göre gerçek getiri | İşlem alışkanlıklarını yorumlar, tavsiye vermez | Haftalık TWR, lig sırası, paylaşımlar |
+| Piyasa | Varlık detayı | Haftalık lig | Cüzdan | Ya Alsaydın |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/piyasa.png" width="150" alt="Piyasa listesi"> | <img src="docs/screenshots/varlik-detay.png" width="150" alt="Bitcoin fiyat grafiği"> | <img src="docs/screenshots/haftalik-lig.png" width="150" alt="Haftalık lig podyumu"> | <img src="docs/screenshots/cuzdan.png" width="150" alt="Cüzdan ve haftalık getiri"> | <img src="docs/screenshots/ya-alsaydin-sonuc.png" width="150" alt="Enflasyona göre gerçek getiri"> |
 
-> Görüntüler yerel ortamda demo kullanıcılar ve demo fiyat verisiyle alındı. Fiyatlar gerçek piyasa verisi değildir.
+<sub>Görüntüler demo kullanıcılar ve demo fiyat verisiyle alındı.</sub>
 
 ## Özellikler
 
