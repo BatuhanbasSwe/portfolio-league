@@ -34,21 +34,18 @@ Sanal yatırım ligi. Kullanıcı kayıt olunca 100.000 TL sanal bakiye alır, g
 
 | Kişi | Şerit | Sorumluluk (uçtan uca) |
 |---|---|---|
-| **Batuhan** | A · Piyasa & Portföy | Dış fiyat verisi → emir → portföy değeri → ekran |
-| **Zeynep** | B · Kimlik & Sosyal | Kayıt → kimlik → arkadaş → lig sıralaması → ekran |
+| **Batuhan** | Tek geliştirici (Kasım 2026'dan beri) | Uçtan uca: veri, API, mobil, migration'lar, canlı ortam |
 
-**İş bölümü katmana göre değil, dikey şeride göre.** Kimse "frontend'ci" değil; ikisi de SQL, API route ve React Native yazıyor — farklı alanlarda. Migration'ların tek sahibi Zeynep.
+Zeynep projeden ayrıldı; kimlik ve sosyal şerit dahil her şey Batuhan'da. Migration'lar da artık onun. Eski iş bölümü `docs/02-gorev-paylasimi.md`'de kayıt olarak duruyor.
 
 ## Nerede kaldık
 
-**Faz 0 · Temel** — veri doğrulaması geçti, iskelet henüz kurulmadı. Proje klasöründe şu an sadece `docs/` var, kod yok.
+**Faz 3 · Tasarım tutarlılığı ve canlıya çıkış.** Uygulama çalışıyor: piyasa, emirler, haftalık lig, Ya Alsaydın, akış, KocAI.
 
-| Kim | Şu anki görev | Durum |
-|---|---|---|
-| Batuhan | EVDS API anahtarı al, altın + TÜFE serilerini gerçek istekle doğrula | ⏳ |
-| Zeynep | Monorepo iskeleti (npm workspaces, TS strict, vitest, git) | ⏳ |
-
-İkisi birbirini beklemiyor, paralel.
+| Sıradaki iş | Durum |
+|---|---|
+| Render + Neon canlı ortamı (`render.yaml`, `docs/04-render-neon-kurulum.md`) | Kod hazır, Render kurulumu bekliyor |
+| Mağaza yayını (hesap silme, gizlilik politikası, EAS build) | Planlandı |
 
 ## Kilitli kararlar
 

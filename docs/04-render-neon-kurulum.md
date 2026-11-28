@@ -40,7 +40,7 @@ Eskiden fiyat çekme, lig kapanışı ve günlük özet API'nin içinde `node-cr
 
 API ilk açıldığında `db:deploy` çalışır:
 
-- Neon boşsa şemayı koddan kurar ve tüm migration'ları "uygulandı" olarak işaretler.
+- Neon boşsa bütün migration'ları sırayla uygular (0000 → son), sonra yalnızca yenileri.
 - Varlık listesini (50 varlık) tohumlar.
 
 Cron job ilk turunda her varlığın **son 30 gününü** günlük fiyatla doldurur. Uygulama ilk günden boş görünmez.
@@ -67,8 +67,9 @@ EXPO_PUBLIC_API_URL=https://<render-api-adresi>
 
 ## Tuzaklar
 
-1. **Migration zinciri boş veritabanında çalışmıyor.** `0008_user_refactor.sql`, `username` kolonunun var olduğunu varsayıyor ama o kolonu ekleyen migration yok. `db:deploy` bu yüzden boş veritabanını `migrate` ile değil, koddaki şemadan (`drizzle-kit push`) kuruyor. Eski migration dosyalarına dokunulmadı (sahibi Zeynep). Bundan sonraki yeni migration'lar normal şekilde uygulanır.
-2. **Tablolar var ama migration kaydı yoksa** (Neon'a daha önce elle `push` yapıldıysa) `db:deploy` durur ve ne yapılacağını yazar. Bunun sebebi, şemanın hangi sürümde olduğunu bilmeden veri kaybı riskine girmemek.
-3. **API derlenmiş JS ile değil `tsx` ile çalışıyor.** `@portfolio-league/contracts` paketi TypeScript kaynağını dışa aktarıyor (mobil uygulama da aynı kaynağı kullanıyor); `node dist/...` bu paketi açamıyor. Bu yüzden derleme adımında `npm run typecheck` ile tip kontrolü yapılıyor, çalıştırma ise `tsx` ile.
-4. **`NODE_ENV=production`** `/demo` uçlarını kapatır (fiyat manipülasyonu canlıda olmamalı) ve çark bekleme süresini 24 saate çıkarır.
-5. **Cron sıklığı maliyettir.** `*/5` yerine `* * * * *` yapmak faturayı yaklaşık 5 katına çıkarır. [DOĞRULANMALI: güncel dakika ücreti için Render fiyat sayfası]
+1. **Migration zinciri boş veritabanında kırılıyordu, onarıldı.** `0007_crazy_cammi.sql` boştu ("kolonlar zaten var" notuyla), `username`, `is_email_verified`, `verification_code` ve fiyat tablosunun OHLC kolonlarını eklemiyordu; zincir 0008'de duruyordu. 0007, snapshot'ındaki farkla dolduruldu (`IF NOT EXISTS` ile). Boş veritabanında zincirin sonucu `drizzle-kit push`'un ürettiği şemayla aynı (yalnızca kolon sırası farklı), `drizzle-kit generate` de "değişiklik yok" diyor.
+2. **Tablolar var ama migration kaydı yoksa** (Neon'a daha önce elle `push` yapıldıysa) `db:deploy` durur ve ne yapılacağını yazar. Bunun sebebi, şemanın hangi sürümde olduğunu bilmeden veri kaybı riskine girmemek. Neon'daki veri önemli değilse en kolayı Neon panelinden veritabanını silip boş olarak yeniden oluşturmak.
+3. **Şema değişikliği her zaman migration'la:** `src/db/schema.ts` değişince `npm run db:generate --workspace @portfolio-league/api`, oluşan dosyayı commit'le. Canlıya elle `push` yapma; bu, 0007'deki kırılmanın ta kendisiydi.
+4. **API derlenmiş JS ile değil `tsx` ile çalışıyor.** `@portfolio-league/contracts` paketi TypeScript kaynağını dışa aktarıyor (mobil uygulama da aynı kaynağı kullanıyor); `node dist/...` bu paketi açamıyor. Bu yüzden derleme adımında `npm run typecheck` ile tip kontrolü yapılıyor, çalıştırma ise `tsx` ile.
+5. **`NODE_ENV=production`** `/demo` uçlarını kapatır (fiyat manipülasyonu canlıda olmamalı) ve çark bekleme süresini 24 saate çıkarır.
+6. **Cron sıklığı maliyettir.** `*/5` yerine `* * * * *` yapmak faturayı yaklaşık 5 katına çıkarır. [DOĞRULANMALI: güncel dakika ücreti için Render fiyat sayfası]

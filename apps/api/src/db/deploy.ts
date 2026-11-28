@@ -3,27 +3,21 @@
  *
  *   npm run db:deploy --workspace @portfolio-league/api
  *
- * Üç durum var:
+ * İki durum:
  *
- *   1. BOŞ VERİTABANI (yeni Neon projesi):
- *      Şema `drizzle-kit push` ile koddaki tanımdan kurulur, sonra bütün
- *      migration'lar "uygulandı" diye işaretlenir (baseline).
+ *   1. BOŞ YA DA MIGRATION KAYDI OLAN VERİTABANI:
+ *      Henüz uygulanmamış migration'lar sırayla çalışır. Boş Neon'da 0000'dan
+ *      sona kadar hepsi, dolu veritabanında sadece yeniler. Değişiklik yoksa
+ *      hiçbir şey yapmaz — her açılışta çalışması güvenli.
  *
- *      ⚠️ NEDEN `migrate` DEĞİL: Migration zinciri boş bir veritabanında
- *      baştan sona çalışmıyor. `0008_user_refactor.sql`, `username` kolonunun
- *      zaten var olduğunu varsayıyor ama o kolonu ekleyen migration yok
- *      (geliştirme veritabanına elle/push ile eklenmiş). Eski migration'ları
- *      düzenlemek, onları zaten uygulamış veritabanlarıyla tutarsızlık yaratır;
- *      migration'ların sahibi de Zeynep. O yüzden zincire dokunmuyoruz:
- *      boş veritabanını koddaki şemadan kuruyor, geçmişi "uygulandı" sayıyoruz.
- *      Bundan sonraki yeni migration'lar normal yoldan uygulanır.
+ *      (Zincir eskiden boş veritabanında 0008'de kırılıyordu: 0007 boştu,
+ *      kolonları hiç eklemiyordu. 0007 onarıldı; boş veritabanında zincirin
+ *      sonucu koddaki şemayla birebir aynı — kolon sırası dışında.)
  *
- *   2. ŞEMASI VE MIGRATION KAYDI OLAN VERİTABANI (normal açılış):
- *      Yalnızca henüz uygulanmamış yeni migration'lar çalışır. Değişiklik
- *      yoksa hiçbir şey yapmaz — her açılışta çalışması güvenli.
- *
- *   3. TABLOLARI OLAN AMA MIGRATION KAYDI OLMAYAN VERİTABANI:
- *      Şemanın hangi sürümde olduğunu bilemeyiz. Tahmin edip veri kaybı riskine
+ *   2. TABLOLARI OLAN AMA MIGRATION KAYDI OLMAYAN VERİTABANI
+ *      (örneğin daha önce elle `drizzle-kit push` yapılmış):
+ *      Şemanın hangi sürümde olduğunu bilemeyiz. Migration'ları baştan
+ *      çalıştırmak "tablo zaten var" diye patlar; tahmin edip veri kaybı riskine
  *      girmek yerine durur ve ne yapılacağını yazar.
  *
  * Son adım: varlık listesi tohumlanır (`seed.ts`). O dosya `onConflictDoNothing`
@@ -36,7 +30,6 @@ import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { readMigrationFiles } from 'drizzle-orm/migrator';
 
 // npm, workspace script'lerini o workspace'in klasöründe (apps/api) çalıştırır.
 const apiDir = process.cwd();
@@ -66,33 +59,6 @@ async function appliedMigrationCount(): Promise<number> {
   return row?.n ?? 0;
 }
 
-/**
- * Bütün migration dosyalarını "uygulandı" diye işaretler.
- *
- * Tablo yapısı drizzle'ın kendi migrator'ının kullandığıyla aynı (id, hash,
- * created_at). `created_at` = dosyanın journal'daki zamanı: drizzle bir sonraki
- * `migrate`'te "son uygulanan bu, ondan yenilerini çalıştır" kararını buna
- * bakarak veriyor.
- */
-async function baselineMigrations(): Promise<number> {
-  const migrations = readMigrationFiles({ migrationsFolder });
-  await sql`CREATE SCHEMA IF NOT EXISTS drizzle`;
-  await sql`
-    CREATE TABLE IF NOT EXISTS drizzle.__drizzle_migrations (
-      id SERIAL PRIMARY KEY,
-      hash text NOT NULL,
-      created_at bigint
-    )
-  `;
-  for (const m of migrations) {
-    await sql`
-      INSERT INTO drizzle.__drizzle_migrations (hash, created_at)
-      VALUES (${m.hash}, ${m.folderMillis})
-    `;
-  }
-  return migrations.length;
-}
-
 function runSeed(): void {
   // Derlenmiş hâlde dist/src/db -> dist/src/market, tsx ile src/db -> src/market.
   const ext = path.extname(fileURLToPath(import.meta.url));
@@ -105,23 +71,22 @@ async function main(): Promise<void> {
   const hasSchema = await tableExists('public', 'users');
   const applied = await appliedMigrationCount();
 
-  if (!hasSchema) {
-    console.log('[db:deploy] Boş veritabanı: şema koddan kuruluyor (drizzle-kit push)...');
-    execFileSync('npx', ['drizzle-kit', 'push', '--force'], { stdio: 'inherit', cwd: apiDir });
-    const n = await baselineMigrations();
-    console.log(`[db:deploy] ${n} migration "uygulandı" olarak işaretlendi.`);
-  } else if (applied > 0) {
-    console.log(`[db:deploy] ${applied} migration kayıtlı, yenileri uygulanıyor...`);
-    await migrate(drizzle(sql), { migrationsFolder });
-    console.log('[db:deploy] Migration\'lar güncel.');
-  } else {
+  if (hasSchema && applied === 0) {
     console.error(
       '[db:deploy] Tablolar var ama migration kaydı yok — şemanın sürümü bilinmiyor.\n' +
-        '  Veritabanı boşsa tabloları silip yeniden dağıt; doluysa şemayı koddaki\n' +
-        '  tanımla karşılaştırıp (drizzle-kit push, önce yedek al) elle eşitle.',
+        '  Veritabanı boşaltılabiliyorsa tabloları silip yeniden dağıt. Doluysa önce\n' +
+        '  yedek al, şemayı koddaki tanımla karşılaştır ve elle eşitle.',
     );
     process.exit(1);
   }
+
+  console.log(
+    hasSchema
+      ? `[db:deploy] ${applied} migration kayıtlı, yenileri uygulanıyor...`
+      : '[db:deploy] Boş veritabanı: bütün migration\'lar uygulanıyor...',
+  );
+  await migrate(drizzle(sql), { migrationsFolder });
+  console.log(`[db:deploy] Migration'lar güncel (${await appliedMigrationCount()} kayıt).`);
 
   runSeed();
 }

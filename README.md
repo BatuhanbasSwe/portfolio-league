@@ -38,24 +38,19 @@ Sanal yatırım ligi. Kayıt olan herkes 100.000 TL sanal bakiyeyle başlar, ger
 
 ## Çalıştırma
 
-Repo kökünde bir `.env` dosyası gerekir (API onu oradan okur):
-
-```bash
-DATABASE_URL=postgresql://postgres:postgrespassword@127.0.0.1:5433/portfolio_league
-JWT_ACCESS_SECRET=en-az-32-karakterlik-rastgele-bir-anahtar
-EVDS_API_KEY=        # altın ve TÜFE için (TCMB EVDS, ücretsiz)
-GEMINI_API_KEY=      # KocAI için
-```
-
 ```bash
 docker compose up -d                 # PostgreSQL (5433 portu)
 npm install
-cd apps/api
-npx drizzle-kit push                 # şemayı veritabanına uygula
-npx tsx src/market/seed.ts           # varlıkları ve TÜFE tablosunu tohumla
-cd ../..
+cp .env.example .env                 # API, .env dosyasını repo kökünden okur
+npm run db:deploy --workspace @portfolio-league/api   # migration'lar + varlık listesi
 npm run dev:api                      # API: http://localhost:3000
 npm run dev:mobile                   # Expo web
+```
+
+Fiyat geçmişini 2017'ye kadar doldurmak için (bir kez, `EVDS_API_KEY` ile):
+
+```bash
+npx tsx apps/api/src/market/price-backfill.ts
 ```
 
 ## Canlı ortam
