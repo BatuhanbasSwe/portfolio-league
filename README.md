@@ -57,3 +57,7 @@ cd ../..
 npm run dev:api                      # API: http://localhost:3000
 npm run dev:mobile                   # Expo web
 ```
+
+## Canlı ortam
+
+API Render'da, veritabanı Neon'da çalışır. Fiyat toplama, lig kapanışı ve günlük özet API'den bağımsız bir Render Cron Job'da 5 dakikada bir çalışır. Böylece API uyusa da fiyatlar güncel kalır. Kurulum: [docs/04-render-neon-kurulum.md](docs/04-render-neon-kurulum.md), yapılandırma: [`render.yaml`](render.yaml).

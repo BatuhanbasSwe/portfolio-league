@@ -8,8 +8,28 @@ import { startPortfolioCron } from './portfolio/cron.js';
 
 const port = Number(process.env.PORT ?? 3000);
 
+/*
+  ⚠️ ZAMANLAYICILAR NEREDE ÇALIŞACAK: `SCHEDULER` ortam değişkeni.
+
+    internal (varsayılan) -> aşağıdaki node-cron'lar API'nin içinde çalışır.
+                             Yerel geliştirmede böyle: tek komut, her şey ayakta.
+    external              -> API hiçbir zamanlayıcı başlatmaz. İşleri Render Cron
+                             Job yapar (`src/jobs/scheduled.ts`, her 5 dakikada).
+
+  Canlıda `external` ŞART. İkisi birden çalışırsa aynı fiyat iki kez çekilir,
+  lig kapanışı yarışa girer. Ücretsiz sunucu uyuduğunda içerideki cron'lar da
+  uyuyordu — veri boşluklarının asıl sebebi buydu.
+*/
+const schedulerMode = process.env.SCHEDULER ?? 'internal';
+
 app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
+
+  if (schedulerMode === 'external') {
+    console.log('[scheduler] external: zamanlanmış işler Render Cron Job\'da çalışıyor');
+    return;
+  }
+
   // Fiyat çekme robotu (dakikada bir)
   startPriceCron();
 

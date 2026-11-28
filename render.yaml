@@ -1,0 +1,83 @@
+# Render Blueprint — Portföy Ligi API + zamanlanmış iş
+#
+# Mimari (ayrıntı: docs/04-render-neon-kurulum.md):
+#
+#   Neon (PostgreSQL)  <--  API (web servis)        : kullanıcı isteklerine cevap verir, yalnızca okur/yazar
+#                      <--  Zamanlayıcı (cron job)   : 5 dakikada bir fiyat çeker, ligi kapatır, özet alır
+#
+# API uyusa da (ücretsiz plan 15 dk istek almayınca duruyor) fiyatlar cron job
+# sayesinde akmaya devam eder. İkisi aynı Neon veritabanını kullanır.
+
+services:
+  - type: web
+    name: portfolio-league-api
+    runtime: node
+    # Frankfurt: Neon'un AB bölgesine yakın ve Binance'in kısıtladığı ABD'nin dışında.
+    region: frankfurt
+    # Ücretsiz plan uyuyabilir; ilk istek birkaç saniye bekler. Mağazaya çıkarken
+    # "starter" yap: sunucu sürekli açık kalır, gerisi aynı.
+    plan: free
+    branch: main
+    # Yalnızca API ve paylaşılan `contracts` paketi kurulur (mobil uygulamanın
+    # Expo bağımlılıkları kurulmaz, derleme dakikalar yerine saniyeler sürer).
+    # ⚠️ --include=dev ŞART: NODE_ENV=production iken npm, devDependencies'i
+    # atlar; ama tsx ve drizzle-kit çalışma anında lazım.
+    # typecheck başarısızsa dağıtım durur: tip hatalı kod canlıya çıkmaz.
+    buildCommand: >-
+      npm ci --include=dev --workspace @portfolio-league/api
+      --workspace @portfolio-league/contracts --include-workspace-root
+      && npm run typecheck --workspace @portfolio-league/api
+    # Önce veritabanını hazırla (boşsa şemayı kur, değilse yeni migration'ları uygula),
+    # sonra API'yi başlat. Ücretsiz planda pre-deploy komutu olmadığı için burada.
+    startCommand: >-
+      npm run db:deploy --workspace @portfolio-league/api
+      && npm run start --workspace @portfolio-league/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # production: /demo uçları (fiyat manipülasyonu!) kapanır, çark 24 saatte bir döner.
+      - key: NODE_ENV
+        value: production
+      # API kendi içinde zamanlayıcı başlatmasın — o iş aşağıdaki cron job'da.
+      - key: SCHEDULER
+        value: external
+      # Neon bağlantı adresi. sync: false = değeri Render panelinde sen girersin,
+      # repoya yazılmaz.
+      - key: DATABASE_URL
+        sync: false
+      # Render rastgele ve güçlü bir anahtar üretir (en az 32 karakter kuralını sağlar).
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EVDS_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+
+  - type: cron
+    name: portfolio-league-scheduler
+    runtime: node
+    region: frankfurt
+    # Cron job'ların ücretsiz planı yok; çalıştığı dakika kadar ücretlenir
+    # (servis başına aylık 1 USD minimum).
+    plan: starter
+    branch: main
+    # 5 dakikada bir (UTC). Daha sık yapmak maliyeti doğrudan artırır;
+    # sanal yatırım oyunu için 5 dakikalık fiyat yeterli.
+    schedule: "*/5 * * * *"
+    buildCommand: >-
+      npm ci --include=dev --workspace @portfolio-league/api
+      --workspace @portfolio-league/contracts --include-workspace-root
+      && npm run typecheck --workspace @portfolio-league/api
+    startCommand: npm run job:scheduled --workspace @portfolio-league/api
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: EVDS_API_KEY
+        sync: false
